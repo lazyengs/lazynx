@@ -5,6 +5,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/lazyengs/lazynx/internal/types"
 )
 
 type ModelB struct {
@@ -19,7 +20,7 @@ func (m ModelB) Init() tea.Cmd {
 	return nil
 }
 
-func (m ModelB) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+func (m ModelB) Update(msg tea.Msg) (types.CustomModel, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.KeyMsg:
 		switch msg.String() {
@@ -33,7 +34,7 @@ func (m ModelB) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-func (m ModelB) View() string {
+func (m ModelB) View(width int, height int) string {
 	return lipgloss.JoinVertical(
 		lipgloss.Top,
 		lipgloss.JoinHorizontal(

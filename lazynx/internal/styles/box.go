@@ -1,4 +1,4 @@
-package components
+package styles
 
 import (
 	"github.com/charmbracelet/lipgloss"

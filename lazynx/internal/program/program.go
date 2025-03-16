@@ -4,45 +4,51 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
-	"github.com/lazyengs/lazynx/internal/components"
-	"github.com/lazyengs/lazynx/internal/models/a"
 	"github.com/lazyengs/lazynx/internal/models/b"
 	"github.com/lazyengs/lazynx/internal/models/c"
+	"github.com/lazyengs/lazynx/internal/models/projects"
+	"github.com/lazyengs/lazynx/internal/styles"
+	"github.com/lazyengs/lazynx/internal/types"
 	"github.com/lazyengs/lazynx/internal/utils"
+	"github.com/lazyengs/pkg/nxlsclient/commands"
 )
 
 type (
 	ModelId  int
-	ModelMap map[ModelId]tea.Model
+	ModelMap map[ModelId]types.CustomModel
 )
 
 type ProgramModel struct {
 	models         ModelMap
 	viewport       tea.WindowSizeMsg
 	focusedModelId ModelId
+	commander      *commands.Commander
 }
 
 const (
-	ViewA ModelId = iota
+	ProjectsView ModelId = iota
 	ViewB
 	ViewC
 )
 
-func createProgram() ProgramModel {
+func Create(commander *commands.Commander) *tea.Program {
 	// Model ID keeps track of the current model the user is
 	// focused in as well as the key to get the actual model
 	// model from the map.
-	currentModelId := ViewA
+	currentModelId := ProjectsView
 
 	models := make(ModelMap)
-	models[ViewA] = a.Spawn()
+	models[ProjectsView] = projects.Create(commander)
 	models[ViewB] = b.Spawn()
 	models[ViewC] = c.Spawn()
 
-	return ProgramModel{
+	model := ProgramModel{
 		focusedModelId: currentModelId,
 		models:         models,
+		commander:      commander,
 	}
+
+	return tea.NewProgram(model, tea.WithAltScreen())
 }
 
 func (m ProgramModel) Init() tea.Cmd {
@@ -78,59 +84,18 @@ func (m ProgramModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	// If none of the above cases are met, we'll deletate the message
 	// to the currently focused model and let it handle it separately
 	// and perform any updates necessary.
-	currentModel := m.getModel(m.focusedModelId)
+	currentModel := m.models[m.focusedModelId]
 	updatedModel, cmd := currentModel.Update(msg)
 
 	// The resulting model reflects the updated state, and it must be
 	// revalidated within our set of models, which is essentialy done
 	// by hot-swapping the model with the updated one.
-	m.updateModel(m.focusedModelId, updatedModel)
+	m.models[m.focusedModelId] = updatedModel
 
 	return m, cmd
 }
 
 func (m ProgramModel) View() string {
-	w1, w2 := utils.SafeHalves(m.viewport.Width)
-
-	leftPane := lipgloss.JoinVertical(
-		lipgloss.Top,
-		m.getModelStyle(ViewA).Render(m.getModel(ViewA).View()),
-		m.getModelStyle(ViewB).Render(m.getModel(ViewB).View()),
-	)
-	rightPane := m.getModelStyle(ViewC).Render(m.getModel(ViewC).View())
-
-	bottomText := lipgloss.JoinHorizontal(
-		lipgloss.Right,
-		lipgloss.NewStyle().Width(w1).Foreground(lipgloss.Color('7')).Align(lipgloss.Left).Render("Next view: ⇥ | Previous view: ⇧⇥"),
-		lipgloss.NewStyle().Width(w2).Foreground(lipgloss.Color('7')).Align(lipgloss.Right).Render("Lazynx v0.1.0"),
-	)
-
-	return lipgloss.JoinVertical(
-		lipgloss.Top,
-		lipgloss.JoinHorizontal(
-			lipgloss.Right,
-			leftPane,
-			rightPane,
-		),
-		bottomText,
-	)
-}
-
-func (m ProgramModel) getModel(id ModelId) tea.Model {
-	return m.models[id]
-}
-
-func (m ProgramModel) updateModel(id ModelId, model tea.Model) {
-	m.models[id] = model
-}
-
-func (m ProgramModel) getModelStyle(id ModelId) lipgloss.Style {
-	component := components.InactiveBox
-
-	if id == m.focusedModelId {
-		component = components.ActiveBox
-	}
-
 	// These are all model-related styles. The model decides *what* to render,
 	// but the program decides *how* to render it.
 	//
@@ -157,18 +122,44 @@ func (m ProgramModel) getModelStyle(id ModelId) lipgloss.Style {
 
 	h3 := availableHeight
 
-	switch id {
-	case ViewA:
-		component = component.Width(w1 - 2).Height(h1 - 2)
-	case ViewB:
-		component = component.Width(w1 - 2).Height(h2 - 2)
-	case ViewC:
-		component = component.Width(w2 - 2).Height(h3 - 2)
+	containers := map[ModelId]lipgloss.Style{
+		ProjectsView: styles.InactiveBox,
+		ViewB:        styles.InactiveBox,
+		ViewC:        styles.InactiveBox,
 	}
 
-	return component
-}
+	containers[m.focusedModelId] = styles.ActiveBox
 
-func Create() *tea.Program {
-	return tea.NewProgram(createProgram(), tea.WithAltScreen())
+	projects := containers[ProjectsView].Width(w1 - 2).Height(h1 - 2).Render(m.models[ProjectsView].View(w1-2, h1-2))
+	b := containers[ViewB].Width(w1 - 2).Height(h2 - 2).Render(m.models[ViewB].View(w1-2, h2-2))
+	c := containers[ViewC].Width(w2 - 2).Height(h3 - 2).Render(m.models[ViewC].View(w2-2, h3-2))
+
+	leftPane := lipgloss.JoinVertical(
+		lipgloss.Top,
+		projects,
+		b,
+	)
+	rightPane := lipgloss.JoinVertical(
+		lipgloss.Top,
+		c,
+	)
+
+	controls := lipgloss.NewStyle().Width(w1).Foreground(lipgloss.Color('7')).Align(lipgloss.Left).Render("Next view: ⇥ | Previous view: ⇧⇥")
+	version := lipgloss.NewStyle().Width(w2).Foreground(lipgloss.Color('7')).Align(lipgloss.Right).Render("Lazynx v0.1.0")
+
+	bottomText := lipgloss.JoinHorizontal(
+		lipgloss.Right,
+		controls,
+		version,
+	)
+
+	return lipgloss.JoinVertical(
+		lipgloss.Top,
+		lipgloss.JoinHorizontal(
+			lipgloss.Right,
+			leftPane,
+			rightPane,
+		),
+		bottomText,
+	)
 }

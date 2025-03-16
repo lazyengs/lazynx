@@ -3,6 +3,7 @@ package c
 import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/lazyengs/lazynx/internal/types"
 )
 
 type ModelC struct {
@@ -17,7 +18,7 @@ func (m ModelC) Init() tea.Cmd {
 	return nil
 }
 
-func (m ModelC) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+func (m ModelC) Update(msg tea.Msg) (types.CustomModel, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.KeyMsg:
 		switch msg.String() {
@@ -30,7 +31,7 @@ func (m ModelC) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-func (m ModelC) View() string {
+func (m ModelC) View(width int, height int) string {
 	status := "Off"
 	if m.status {
 		status = "On"
