@@ -100,7 +100,7 @@ func main() {
 		return
 	}
 
-	p := program.Create(commander)
+	p := program.Create(client, ctx)
 
 	if _, err := p.Run(); err != nil {
 		fmt.Fprintf(os.Stderr, "Error starting program: %v", err)

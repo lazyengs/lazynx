@@ -1,16 +1,20 @@
 package program
 
 import (
+	"context"
+
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
-	"github.com/lazyengs/lazynx/internal/models/b"
-	"github.com/lazyengs/lazynx/internal/models/c"
+	common_nx_commands "github.com/lazyengs/lazynx/internal/models/common-nx-commands"
+	"github.com/lazyengs/lazynx/internal/models/content"
+	"github.com/lazyengs/lazynx/internal/models/controls"
 	"github.com/lazyengs/lazynx/internal/models/projects"
+	"github.com/lazyengs/lazynx/internal/models/title"
 	"github.com/lazyengs/lazynx/internal/styles"
 	"github.com/lazyengs/lazynx/internal/types"
 	"github.com/lazyengs/lazynx/internal/utils"
-	"github.com/lazyengs/pkg/nxlsclient/commands"
+	"github.com/lazyengs/pkg/nxlsclient"
 )
 
 type (
@@ -20,32 +24,37 @@ type (
 
 type ProgramModel struct {
 	models         ModelMap
-	viewport       tea.WindowSizeMsg
+	viewport       *tea.WindowSizeMsg
 	focusedModelId ModelId
-	commander      *commands.Commander
+	client         *nxlsclient.Client
+	ctx            context.Context
 }
 
 const (
-	ProjectsView ModelId = iota
-	ViewB
-	ViewC
+	TitleView ModelId = iota
+	ProjectsView
+	CommonNxCommandsView
+	ContentView
 )
 
-func Create(commander *commands.Commander) *tea.Program {
+func Create(client *nxlsclient.Client, ctx context.Context) *tea.Program {
 	// Model ID keeps track of the current model the user is
 	// focused in as well as the key to get the actual model
 	// model from the map.
-	currentModelId := ProjectsView
+	currentModelId := TitleView
 
 	models := make(ModelMap)
-	models[ProjectsView] = projects.Create(commander)
-	models[ViewB] = b.Spawn()
-	models[ViewC] = c.Spawn()
+	models[TitleView] = title.Create(client.Commander)
+	models[ProjectsView] = projects.Create(client.Commander)
+	models[CommonNxCommandsView] = common_nx_commands.Spawn(client.Commander)
+	models[ContentView] = content.Spawn()
 
 	model := ProgramModel{
 		focusedModelId: currentModelId,
 		models:         models,
-		commander:      commander,
+		client:         client,
+		ctx:            ctx,
+		viewport:       nil,
 	}
 
 	return tea.NewProgram(model, tea.WithAltScreen())
@@ -61,18 +70,20 @@ func (m ProgramModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// In order to make the program responsive, we'll need to keep track of
 		// the available viewport, as every model's layout will be derived from
 		// these dimensions.
-		m.viewport = msg
+		m.viewport = &msg
 	case tea.KeyMsg:
 		switch msg.String() {
 		case "ctrl+c", "q":
+			m.client.Stop(m.ctx)
+			m.ctx.Done()
 			return m, tea.Quit
-		case "tab":
+		case "tab", "l":
 			m.focusedModelId = ModelId(int(m.focusedModelId + 1))
 			if int(m.focusedModelId) > len(m.models)-1 {
 				m.focusedModelId = 0
 			}
 			return m, nil
-		case "shift+tab":
+		case "shift+tab", "h":
 			m.focusedModelId = ModelId(int(m.focusedModelId - 1))
 			if int(m.focusedModelId) < 0 {
 				m.focusedModelId = ModelId(len(m.models) - 1)
@@ -88,7 +99,7 @@ func (m ProgramModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	updatedModel, cmd := currentModel.Update(msg)
 
 	// The resulting model reflects the updated state, and it must be
-	// revalidated within our set of models, which is essentialy done
+	// revalidated within our set of models, which is essentially done
 	// by hot-swapping the model with the updated one.
 	m.models[m.focusedModelId] = updatedModel
 
@@ -96,6 +107,10 @@ func (m ProgramModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m ProgramModel) View() string {
+	if m.viewport == nil {
+		return ""
+	}
+
 	// These are all model-related styles. The model decides *what* to render,
 	// but the program decides *how* to render it.
 	//
@@ -117,41 +132,53 @@ func (m ProgramModel) View() string {
 	// favor of a more flexible and automated layout system.
 	//
 	// See: https://github.com/charmbracelet/lipgloss/issues/166
-	w1, w2 := utils.SafeHalves(availableWidth)
+	w1, w2 := utils.SafeProportions(availableWidth, 1, 2)
 	h1, h2 := utils.SafeHalves(availableHeight)
 
 	h3 := availableHeight
 
 	containers := map[ModelId]lipgloss.Style{
-		ProjectsView: styles.InactiveBox,
-		ViewB:        styles.InactiveBox,
-		ViewC:        styles.InactiveBox,
+		TitleView:            styles.InactiveBox,
+		ProjectsView:         styles.InactiveBox,
+		CommonNxCommandsView: styles.InactiveBox,
+		ContentView:          styles.InactiveBox,
 	}
 
 	containers[m.focusedModelId] = styles.ActiveBox
 
-	projects := containers[ProjectsView].Width(w1 - 2).Height(h1 - 2).Render(m.models[ProjectsView].View(w1-2, h1-2))
-	b := containers[ViewB].Width(w1 - 2).Height(h2 - 2).Render(m.models[ViewB].View(w1-2, h2-2))
-	c := containers[ViewC].Width(w2 - 2).Height(h3 - 2).Render(m.models[ViewC].View(w2-2, h3-2))
+	title := containers[TitleView].
+		Width(w1 - 2).
+		Height(1).
+		Render(m.models[TitleView].
+			View(w1-2, 1, m.focusedModelId == TitleView))
+	projects := containers[ProjectsView].
+		Width(w1 - 2).
+		Height(h1 - 3).
+		Render(m.models[ProjectsView].
+			View(w1-2, h1-3, m.focusedModelId == ProjectsView))
+	commonNxCommands := containers[CommonNxCommandsView].
+		Width(w1 - 2).
+		Height(h2 - 4).
+		Render(m.models[CommonNxCommandsView].
+			View(w1-2, h2-4, m.focusedModelId == CommonNxCommandsView))
+	content := containers[ContentView].
+		Width(w2 - 2).
+		Height(h3 - 2).
+		Render(m.models[ContentView].
+			View(w2-2, h3-2, m.focusedModelId == ContentView))
 
 	leftPane := lipgloss.JoinVertical(
 		lipgloss.Top,
+		title,
 		projects,
-		b,
+		commonNxCommands,
 	)
 	rightPane := lipgloss.JoinVertical(
 		lipgloss.Top,
-		c,
+		content,
 	)
 
-	controls := lipgloss.NewStyle().Width(w1).Foreground(lipgloss.Color('7')).Align(lipgloss.Left).Render("Next view: ⇥ | Previous view: ⇧⇥")
-	version := lipgloss.NewStyle().Width(w2).Foreground(lipgloss.Color('7')).Align(lipgloss.Right).Render("Lazynx v0.1.0")
-
-	bottomText := lipgloss.JoinHorizontal(
-		lipgloss.Right,
-		controls,
-		version,
-	)
+	bottomText := controls.Spawn().View(availableWidth, 1, false)
 
 	return lipgloss.JoinVertical(
 		lipgloss.Top,

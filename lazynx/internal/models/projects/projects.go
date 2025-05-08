@@ -11,6 +11,7 @@ import (
 	"github.com/lazyengs/lazynx/internal/components"
 	"github.com/lazyengs/lazynx/internal/icons"
 	"github.com/lazyengs/lazynx/internal/types"
+	"github.com/lazyengs/lazynx/internal/utils"
 	"github.com/lazyengs/pkg/nxlsclient/commands"
 	nxtypes "github.com/lazyengs/pkg/nxlsclient/nx-types"
 )
@@ -88,11 +89,11 @@ func (m ProjectsModel) Update(msg tea.Msg) (types.CustomModel, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.KeyMsg:
 		switch msg.String() {
-		case "up":
+		case "up", "k":
 			m.handleCursorUp()
-		case "down":
+		case "down", "j":
 			m.handleCursorDown()
-		case "enter":
+		case "enter", "space":
 			m.handleEnter()
 		}
 	}
@@ -100,14 +101,14 @@ func (m ProjectsModel) Update(msg tea.Msg) (types.CustomModel, tea.Cmd) {
 	return m, nil
 }
 
-func (m ProjectsModel) View(width int, height int) string {
+func (m ProjectsModel) View(width int, height int, focused bool) string {
 	list := []string{}
 
 	for projectIndex, project := range m.projects {
 		item := components.Line(components.Text(project.name, components.TextOptions{
 			StartAdornment: icons.Package,
 		}), components.LineOptions{
-			Active:      len(m.cursor) == 1 && projectIndex == m.cursor[0],
+			Active:      focused && len(m.cursor) == 1 && projectIndex == m.cursor[0],
 			Collapsible: true,
 			Collapsed:   !project.open,
 			Width:       width,
@@ -117,10 +118,10 @@ func (m ProjectsModel) View(width int, height int) string {
 
 		if project.open {
 			for targetIndex, target := range project.targets {
-				item := components.Line(components.Text(target.name, components.TextOptions{
-					StartAdornment: "│ " + icons.Wrench,
-				}), components.LineOptions{
-					Active: len(m.cursor) == 2 && m.cursor[0] == projectIndex && m.cursor[1] == targetIndex,
+				item := components.Line(utils.Indent(components.Text(target.name, components.TextOptions{
+					StartAdornment: icons.Wrench,
+				}), 2), components.LineOptions{
+					Active: focused && len(m.cursor) == 2 && m.cursor[0] == projectIndex && m.cursor[1] == targetIndex,
 					Width:  width,
 				})
 

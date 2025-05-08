@@ -7,5 +7,5 @@ import (
 type CustomModel interface {
 	Init() tea.Cmd
 	Update(msg tea.Msg) (CustomModel, tea.Cmd)
-	View(width int, height int) string
+	View(width int, height int, focused bool) string
 }
