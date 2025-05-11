@@ -11,7 +11,6 @@ import (
 	"github.com/lazyengs/lazynx/lazynx/internal/components"
 	"github.com/lazyengs/lazynx/lazynx/internal/icons"
 	"github.com/lazyengs/lazynx/lazynx/internal/types"
-	"github.com/lazyengs/lazynx/lazynx/internal/utils"
 	"github.com/lazyengs/lazynx/pkg/nxlsclient/commands"
 	nxtypes "github.com/lazyengs/lazynx/pkg/nxlsclient/nx-types"
 )
@@ -118,9 +117,15 @@ func (m ProjectsModel) View(width int, height int, focused bool) string {
 
 		if project.open {
 			for targetIndex, target := range project.targets {
-				item := components.Line(utils.Indent(components.Text(target.name, components.TextOptions{
-					StartAdornment: icons.Wrench,
-				}), 2), components.LineOptions{
+				adornment := icons.TreeIndentGuide
+
+				if targetIndex == len(project.targets)-1 {
+					adornment = icons.TreeIndentGuideLast
+				}
+
+				item := components.Line(components.Text(target.name, components.TextOptions{
+					StartAdornment: adornment,
+				}), components.LineOptions{
 					Active: focused && len(m.cursor) == 2 && m.cursor[0] == projectIndex && m.cursor[1] == targetIndex,
 					Width:  width,
 				})

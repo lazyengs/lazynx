@@ -1,6 +1,8 @@
 package controls
 
 import (
+	"strings"
+
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/lazyengs/lazynx/lazynx/internal/types"
@@ -25,8 +27,13 @@ func (m ControlsModel) Update(msg tea.Msg) (types.CustomModel, tea.Cmd) {
 func (m ControlsModel) View(width int, height int, focused bool) string {
 	w1, w2 := utils.SafeHalves(width)
 
-	controls := lipgloss.NewStyle().Foreground(lipgloss.Color('4')).Width(w1).Align(lipgloss.Left).Render("Next view: ⇥ | Previous view: ⇧⇥")
-	version := lipgloss.NewStyle().Width(w2).Align(lipgloss.Right).Render("Lazynx v0.1.0")
+	next := lipgloss.NewStyle().Foreground(lipgloss.Color("8")).Render("next: ") + lipgloss.NewStyle().Foreground(lipgloss.Color("6")).Render("<tab>")
+	previous := lipgloss.NewStyle().Foreground(lipgloss.Color("8")).Render("previous: ") + lipgloss.NewStyle().Foreground(lipgloss.Color("6")).Render("<shift><tab>")
+
+	title := lipgloss.NewStyle().Foreground(lipgloss.Color("8")).Render("lazynx") + " " + lipgloss.NewStyle().Foreground(lipgloss.Color("6")).Render("0.1.0")
+
+	controls := lipgloss.NewStyle().Foreground(lipgloss.Color('6')).Width(w1).Align(lipgloss.Left).Render(strings.Join([]string{next, previous}, "  "))
+	version := lipgloss.NewStyle().Foreground(lipgloss.Color("8")).Width(w2).Align(lipgloss.Right).Render(title)
 
 	return lipgloss.JoinHorizontal(
 		lipgloss.Left,

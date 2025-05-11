@@ -18,7 +18,7 @@ func Line(text string, options LineOptions) string {
 	style := lipgloss.NewStyle()
 
 	if options.Active {
-		style = style.Background(lipgloss.Color("6")).Bold(true)
+		style = style.Background(lipgloss.Color("6")).Foreground(lipgloss.Color("0")).Bold(true)
 	}
 
 	if options.Collapsible {
