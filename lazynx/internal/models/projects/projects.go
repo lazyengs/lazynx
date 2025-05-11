@@ -8,12 +8,12 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
-	"github.com/lazyengs/lazynx/internal/components"
-	"github.com/lazyengs/lazynx/internal/icons"
-	"github.com/lazyengs/lazynx/internal/types"
-	"github.com/lazyengs/lazynx/internal/utils"
-	"github.com/lazyengs/pkg/nxlsclient/commands"
-	nxtypes "github.com/lazyengs/pkg/nxlsclient/nx-types"
+	"github.com/lazyengs/lazynx/lazynx/internal/components"
+	"github.com/lazyengs/lazynx/lazynx/internal/icons"
+	"github.com/lazyengs/lazynx/lazynx/internal/types"
+	"github.com/lazyengs/lazynx/lazynx/internal/utils"
+	"github.com/lazyengs/lazynx/pkg/nxlsclient/commands"
+	nxtypes "github.com/lazyengs/lazynx/pkg/nxlsclient/nx-types"
 )
 
 type Target struct {

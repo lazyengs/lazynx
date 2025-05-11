@@ -6,15 +6,15 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
-	common_nx_commands "github.com/lazyengs/lazynx/internal/models/common-nx-commands"
-	"github.com/lazyengs/lazynx/internal/models/content"
-	"github.com/lazyengs/lazynx/internal/models/controls"
-	"github.com/lazyengs/lazynx/internal/models/projects"
-	"github.com/lazyengs/lazynx/internal/models/title"
-	"github.com/lazyengs/lazynx/internal/styles"
-	"github.com/lazyengs/lazynx/internal/types"
-	"github.com/lazyengs/lazynx/internal/utils"
-	"github.com/lazyengs/pkg/nxlsclient"
+	common_nx_commands "github.com/lazyengs/lazynx/lazynx/internal/models/common-nx-commands"
+	"github.com/lazyengs/lazynx/lazynx/internal/models/content"
+	"github.com/lazyengs/lazynx/lazynx/internal/models/controls"
+	"github.com/lazyengs/lazynx/lazynx/internal/models/projects"
+	"github.com/lazyengs/lazynx/lazynx/internal/models/title"
+	"github.com/lazyengs/lazynx/lazynx/internal/styles"
+	"github.com/lazyengs/lazynx/lazynx/internal/types"
+	"github.com/lazyengs/lazynx/lazynx/internal/utils"
+	"github.com/lazyengs/lazynx/pkg/nxlsclient"
 )
 
 type (

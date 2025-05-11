@@ -2,8 +2,8 @@ package components
 
 import (
 	"github.com/charmbracelet/lipgloss"
-	"github.com/lazyengs/lazynx/internal/icons"
-	"github.com/lazyengs/lazynx/internal/utils"
+	"github.com/lazyengs/lazynx/lazynx/internal/icons"
+	"github.com/lazyengs/lazynx/lazynx/internal/utils"
 )
 
 type LineOptions struct {
